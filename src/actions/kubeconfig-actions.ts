@@ -1,7 +1,10 @@
 "use server";
 
-import { readKubeConfig, saveKubeConfig, buildTableRows } from "@/lib/kubeconfig";
+import { readKubeConfig, saveKubeConfig, buildTableRows, validateKubeConfig, type ValidationIssue } from "@/lib/kubeconfig";
 import type { ContextTableRow } from "@/lib/types";
+import fs from "fs/promises";
+import path from "path";
+import yaml from "js-yaml";
 
 type ActionResult<T = void> = { success: true; data: T } | { success: false; error: string };
 
@@ -92,4 +95,38 @@ export async function renameContext(
   } catch (e) {
     return { success: false, error: (e as Error).message };
   }
+}
+
+export async function validateConfig(): Promise<ActionResult<{ issues: ValidationIssue[] }>> {
+  const kubeconfigPath =
+    process.env.KUBECONFIG || path.join(process.env.HOME || "~", ".kube", "config");
+
+  try {
+    await fs.access(kubeconfigPath);
+  } catch {
+    return { success: false, error: `File not found: ${kubeconfigPath}` };
+  }
+
+  let raw: string;
+  try {
+    raw = await fs.readFile(kubeconfigPath, "utf-8");
+  } catch (e) {
+    return { success: false, error: `Cannot read file: ${(e as Error).message}` };
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = yaml.load(raw);
+  } catch (e) {
+    return { success: false, error: `YAML syntax error: ${(e as Error).message}` };
+  }
+
+  if (!parsed || typeof parsed !== "object") {
+    return { success: false, error: "Kubeconfig is empty or not a valid YAML object" };
+  }
+
+  const config = parsed as import("@/lib/types").KubeConfig;
+  const issues = validateKubeConfig(config);
+
+  return { success: true, data: { issues } };
 }

@@ -2,10 +2,11 @@
 
 import { useState, useMemo, useTransition } from "react";
 import { Button } from "@/components/ui/button";
-import { Pencil, Trash2, RefreshCw, Circle, Hash, Layers, MapPin, Activity, Wrench, ArrowUp, ArrowDown, ArrowUpDown } from "lucide-react";
+import { Pencil, Trash2, RefreshCw, Circle, Hash, Layers, MapPin, Activity, Wrench, ArrowUp, ArrowDown, ArrowUpDown, ShieldCheck, CircleAlert, TriangleAlert, CheckCircle2, X } from "lucide-react";
 import { RenameDialog } from "./rename-dialog";
 import { DeleteDialog } from "./delete-dialog";
-import { getKubeConfig } from "@/actions/kubeconfig-actions";
+import { getKubeConfig, validateConfig } from "@/actions/kubeconfig-actions";
+import type { ValidationIssue } from "@/lib/kubeconfig";
 import type { ContextTableRow } from "@/lib/types";
 
 type SortKey = "contextName" | "clusterShortName" | "region" | "status";
@@ -23,6 +24,8 @@ export function KubeConfigTable({ initialRows }: KubeConfigTableProps) {
 
   const [renameTarget, setRenameTarget] = useState<ContextTableRow | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ContextTableRow | null>(null);
+  const [isValidating, startValidation] = useTransition();
+  const [validationResult, setValidationResult] = useState<{ issues: ValidationIssue[] } | { error: string } | null>(null);
 
   function refresh() {
     startRefresh(async () => {
@@ -68,6 +71,17 @@ export function KubeConfigTable({ initialRows }: KubeConfigTableProps) {
     });
   }, [rows, sortKey, sortDir]);
 
+  function validate() {
+    startValidation(async () => {
+      const result = await validateConfig();
+      if (result.success) {
+        setValidationResult({ issues: result.data.issues });
+      } else {
+        setValidationResult({ error: result.error });
+      }
+    });
+  }
+
   const existingNames = rows.map((r) => r.contextName);
 
   function SortIcon({ columnKey }: { columnKey: SortKey }) {
@@ -88,17 +102,100 @@ export function KubeConfigTable({ initialRows }: KubeConfigTableProps) {
             {rows.length}
           </span>
         </div>
-        <Button
-          variant="outline"
-          size="sm"
-          className="h-7 gap-1.5 text-xs border-border/60 bg-card/50 hover:bg-card hover:border-primary/30 hover:text-primary transition-all"
-          onClick={refresh}
-          disabled={isRefreshing}
-        >
-          <RefreshCw className={`h-3 w-3 ${isRefreshing ? "animate-spin" : ""}`} />
-          {isRefreshing ? "Syncing" : "Refresh"}
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-7 gap-1.5 text-xs border-border/60 bg-card/50 hover:bg-card hover:border-primary/30 hover:text-primary transition-all"
+            onClick={validate}
+            disabled={isValidating}
+          >
+            <ShieldCheck className={`h-3 w-3 ${isValidating ? "animate-pulse" : ""}`} />
+            {isValidating ? "Validating" : "Validate"}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-7 gap-1.5 text-xs border-border/60 bg-card/50 hover:bg-card hover:border-primary/30 hover:text-primary transition-all"
+            onClick={refresh}
+            disabled={isRefreshing}
+          >
+            <RefreshCw className={`h-3 w-3 ${isRefreshing ? "animate-spin" : ""}`} />
+            {isRefreshing ? "Syncing" : "Refresh"}
+          </Button>
+        </div>
       </div>
+
+      {/* validation results */}
+      {validationResult && (
+        <div className="rounded-lg border bg-card/80 overflow-hidden">
+          <div className="flex items-center justify-between px-4 py-2.5 border-b border-border/40 bg-secondary/30">
+            <div className="flex items-center gap-2">
+              {"error" in validationResult ? (
+                <>
+                  <CircleAlert className="h-4 w-4 text-destructive" />
+                  <span className="text-xs font-semibold uppercase tracking-wider text-destructive">Validation Failed</span>
+                </>
+              ) : validationResult.issues.some((i) => i.level === "error") ? (
+                <>
+                  <CircleAlert className="h-4 w-4 text-destructive" />
+                  <span className="text-xs font-semibold uppercase tracking-wider text-destructive">
+                    {validationResult.issues.filter((i) => i.level === "error").length} error{validationResult.issues.filter((i) => i.level === "error").length !== 1 ? "s" : ""}
+                    {validationResult.issues.some((i) => i.level === "warning") && (
+                      <span className="text-muted-foreground font-normal">
+                        {" "}&middot; {validationResult.issues.filter((i) => i.level === "warning").length} warning{validationResult.issues.filter((i) => i.level === "warning").length !== 1 ? "s" : ""}
+                      </span>
+                    )}
+                  </span>
+                </>
+              ) : validationResult.issues.length > 0 ? (
+                <>
+                  <TriangleAlert className="h-4 w-4 text-amber-500" />
+                  <span className="text-xs font-semibold uppercase tracking-wider text-amber-600">
+                    {validationResult.issues.length} warning{validationResult.issues.length !== 1 ? "s" : ""}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <CheckCircle2 className="h-4 w-4 text-primary" />
+                  <span className="text-xs font-semibold uppercase tracking-wider text-primary">Valid</span>
+                </>
+              )}
+            </div>
+            <button
+              className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
+              onClick={() => setValidationResult(null)}
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+
+          {"error" in validationResult ? (
+            <div className="px-4 py-3">
+              <p className="text-sm font-mono text-destructive">{validationResult.error}</p>
+            </div>
+          ) : validationResult.issues.length > 0 ? (
+            <div className="divide-y divide-border/30">
+              {validationResult.issues.map((issue, idx) => (
+                <div key={idx} className="flex items-start gap-2.5 px-4 py-2.5">
+                  {issue.level === "error" ? (
+                    <CircleAlert className="h-3.5 w-3.5 text-destructive mt-0.5 shrink-0" />
+                  ) : (
+                    <TriangleAlert className="h-3.5 w-3.5 text-amber-500 mt-0.5 shrink-0" />
+                  )}
+                  <p className="text-xs text-foreground/80">{issue.message}</p>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="px-4 py-3">
+              <p className="text-xs text-muted-foreground">
+                Kubeconfig is syntactically correct with no issues found.
+              </p>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* column headers */}
       <div className="grid grid-cols-[40px_1fr_1fr_120px_80px_100px] gap-3 px-4 text-[10px] font-semibold tracking-widest uppercase text-muted-foreground/70">
