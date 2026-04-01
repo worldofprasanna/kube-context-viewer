@@ -1,5 +1,10 @@
 # Kubeconfig Viewer
 
+![Bun](https://img.shields.io/badge/Bun-%23000000.svg?style=flat&logo=bun&logoColor=white)
+![Next.js](https://img.shields.io/badge/Next.js-black?style=flat&logo=next.js&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-%233178C6.svg?style=flat&logo=typescript&logoColor=white)
+![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)
+
 A local web app to view, rename, and delete Kubernetes contexts from your `~/.kube/config` file. Built for managing clusters with long ARN-style names without hand-editing YAML.
 
 ![Kubeconfig Viewer Screenshot](screenshot.png)
