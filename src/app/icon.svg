@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Outer eye shape -->
+  <path d="M256 96C141.4 96 44.9 176.2 8 256c36.9 79.8 133.4 160 248 160s211.1-80.2 248-160C467.1 176.2 370.6 96 256 96z" fill="#2d3436" stroke="#2d3436" stroke-width="12" stroke-linejoin="round"/>
+  <!-- White sclera -->
+  <path d="M256 128c-89.6 0-168.4 56-200 128 31.6 72 110.4 128 200 128s168.4-56 200-128c-31.6-72-110.4-128-200-128z" fill="#f0f0f0"/>
+  <!-- Blue iris -->
+  <circle cx="256" cy="256" r="100" fill="#5dade2"/>
+  <!-- Dark iris ring -->
+  <circle cx="256" cy="256" r="64" fill="#2d3436"/>
+  <!-- Pupil -->
+  <circle cx="256" cy="256" r="40" fill="#1a1a2e"/>
+</svg>
