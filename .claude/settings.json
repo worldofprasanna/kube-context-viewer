@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(bun dev)",
+      "Bash(bun install)",
+      "Bash(bun add *)",
+      "Bash(bun run build)",
+      "Bash(bun run lint)",
+      "Bash(bun run start)",
+      "Bash(npx shadcn@latest add *)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(ls *)"
+    ]
+  }
+}
