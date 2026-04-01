@@ -1,12 +1,15 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useMemo, useTransition } from "react";
 import { Button } from "@/components/ui/button";
-import { Pencil, Trash2, RefreshCw, Circle, Hash, Layers, MapPin, Activity, Wrench } from "lucide-react";
+import { Pencil, Trash2, RefreshCw, Circle, Hash, Layers, MapPin, Activity, Wrench, ArrowUp, ArrowDown, ArrowUpDown } from "lucide-react";
 import { RenameDialog } from "./rename-dialog";
 import { DeleteDialog } from "./delete-dialog";
 import { getKubeConfig } from "@/actions/kubeconfig-actions";
 import type { ContextTableRow } from "@/lib/types";
+
+type SortKey = "contextName" | "clusterShortName" | "region" | "status";
+type SortDir = "asc" | "desc";
 
 interface KubeConfigTableProps {
   initialRows: ContextTableRow[];
@@ -15,6 +18,8 @@ interface KubeConfigTableProps {
 export function KubeConfigTable({ initialRows }: KubeConfigTableProps) {
   const [rows, setRows] = useState(initialRows);
   const [isRefreshing, startRefresh] = useTransition();
+  const [sortKey, setSortKey] = useState<SortKey | null>(null);
+  const [sortDir, setSortDir] = useState<SortDir>("asc");
 
   const [renameTarget, setRenameTarget] = useState<ContextTableRow | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ContextTableRow | null>(null);
@@ -28,7 +33,48 @@ export function KubeConfigTable({ initialRows }: KubeConfigTableProps) {
     });
   }
 
+  function handleSort(key: SortKey) {
+    if (sortKey === key) {
+      if (sortDir === "asc") {
+        setSortDir("desc");
+      } else {
+        setSortKey(null);
+        setSortDir("asc");
+      }
+    } else {
+      setSortKey(key);
+      setSortDir("asc");
+    }
+  }
+
+  const sortedRows = useMemo(() => {
+    if (!sortKey) return rows;
+
+    return [...rows].sort((a, b) => {
+      let aVal: string | number;
+      let bVal: string | number;
+
+      if (sortKey === "status") {
+        aVal = a.isCurrent ? 0 : 1;
+        bVal = b.isCurrent ? 0 : 1;
+      } else {
+        aVal = a[sortKey].toLowerCase();
+        bVal = b[sortKey].toLowerCase();
+      }
+
+      if (aVal < bVal) return sortDir === "asc" ? -1 : 1;
+      if (aVal > bVal) return sortDir === "asc" ? 1 : -1;
+      return 0;
+    });
+  }, [rows, sortKey, sortDir]);
+
   const existingNames = rows.map((r) => r.contextName);
+
+  function SortIcon({ columnKey }: { columnKey: SortKey }) {
+    if (sortKey !== columnKey) return <ArrowUpDown className="h-3 w-3 opacity-0 group-hover/header:opacity-100 transition-opacity" />;
+    if (sortDir === "asc") return <ArrowUp className="h-3 w-3 text-primary" />;
+    return <ArrowDown className="h-3 w-3 text-primary" />;
+  }
 
   return (
     <div className="space-y-6">
@@ -57,21 +103,41 @@ export function KubeConfigTable({ initialRows }: KubeConfigTableProps) {
       {/* column headers */}
       <div className="grid grid-cols-[40px_1fr_1fr_120px_80px_100px] gap-3 px-4 text-[10px] font-semibold tracking-widest uppercase text-muted-foreground/70">
         <div className="flex items-center gap-1"><Hash className="h-3 w-3" /></div>
-        <div className="flex items-center gap-1"><Layers className="h-3 w-3" /> Context</div>
-        <div className="flex items-center gap-1"><Layers className="h-3 w-3" /> Cluster</div>
-        <div className="flex items-center gap-1"><MapPin className="h-3 w-3" /> Region</div>
-        <div className="flex items-center gap-1"><Activity className="h-3 w-3" /> Status</div>
+        <button
+          className="group/header flex items-center gap-1.5 hover:text-foreground transition-colors cursor-pointer"
+          onClick={() => handleSort("contextName")}
+        >
+          <Layers className="h-3 w-3" /> Context <SortIcon columnKey="contextName" />
+        </button>
+        <button
+          className="group/header flex items-center gap-1.5 hover:text-foreground transition-colors cursor-pointer"
+          onClick={() => handleSort("clusterShortName")}
+        >
+          <Layers className="h-3 w-3" /> Cluster <SortIcon columnKey="clusterShortName" />
+        </button>
+        <button
+          className="group/header flex items-center gap-1.5 hover:text-foreground transition-colors cursor-pointer"
+          onClick={() => handleSort("region")}
+        >
+          <MapPin className="h-3 w-3" /> Region <SortIcon columnKey="region" />
+        </button>
+        <button
+          className="group/header flex items-center gap-1.5 hover:text-foreground transition-colors cursor-pointer"
+          onClick={() => handleSort("status")}
+        >
+          <Activity className="h-3 w-3" /> Status <SortIcon columnKey="status" />
+        </button>
         <div className="flex items-center gap-1 justify-end"><Wrench className="h-3 w-3" /></div>
       </div>
 
       {/* rows */}
       <div className="space-y-2">
-        {rows.length === 0 ? (
+        {sortedRows.length === 0 ? (
           <div className="rounded-lg border border-dashed border-border/50 bg-card/30 p-12 text-center">
             <p className="text-sm text-muted-foreground">No contexts found in kubeconfig.</p>
           </div>
         ) : (
-          rows.map((row, i) => (
+          sortedRows.map((row, i) => (
             <div
               key={row.contextName}
               className={`
