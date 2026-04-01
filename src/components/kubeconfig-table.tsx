@@ -1,16 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Pencil, Trash2, RefreshCw, Circle, Hash, Layers, MapPin, Activity, Wrench } from "lucide-react";
 import { RenameDialog } from "./rename-dialog";
 import { DeleteDialog } from "./delete-dialog";
 import { getKubeConfig } from "@/actions/kubeconfig-actions";
@@ -39,82 +31,130 @@ export function KubeConfigTable({ initialRows }: KubeConfigTableProps) {
   const existingNames = rows.map((r) => r.contextName);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
+      {/* toolbar */}
       <div className="flex items-center justify-between">
-        <p className="text-sm text-muted-foreground">
-          {rows.length} context{rows.length !== 1 ? "s" : ""}
-        </p>
-        <Button variant="outline" size="sm" onClick={refresh} disabled={isRefreshing}>
-          {isRefreshing ? "Refreshing..." : "Refresh"}
+        <div className="flex items-center gap-3">
+          <span className="text-xs font-semibold tracking-widest uppercase text-muted-foreground">
+            Contexts
+          </span>
+          <span className="flex h-5 min-w-5 items-center justify-center rounded bg-primary/15 px-1.5 text-[11px] font-bold text-primary tabular-nums">
+            {rows.length}
+          </span>
+        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-7 gap-1.5 text-xs border-border/60 bg-card/50 hover:bg-card hover:border-primary/30 hover:text-primary transition-all"
+          onClick={refresh}
+          disabled={isRefreshing}
+        >
+          <RefreshCw className={`h-3 w-3 ${isRefreshing ? "animate-spin" : ""}`} />
+          {isRefreshing ? "Syncing" : "Refresh"}
         </Button>
       </div>
 
-      <div className="rounded-md border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-12">#</TableHead>
-              <TableHead>Context Name</TableHead>
-              <TableHead>Cluster</TableHead>
-              <TableHead>Region</TableHead>
-              <TableHead>Server</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={7} className="text-center text-muted-foreground py-8">
-                  No contexts found in kubeconfig.
-                </TableCell>
-              </TableRow>
-            ) : (
-              rows.map((row, i) => (
-                <TableRow key={row.contextName}>
-                  <TableCell className="text-muted-foreground">{i + 1}</TableCell>
-                  <TableCell className="font-mono text-sm max-w-[200px] truncate" title={row.contextName}>
-                    {row.contextName}
-                  </TableCell>
-                  <TableCell className="font-mono text-sm" title={row.clusterName}>
-                    {row.clusterShortName}
-                  </TableCell>
-                  <TableCell className="text-sm">{row.region || "—"}</TableCell>
-                  <TableCell
-                    className="font-mono text-xs max-w-[250px] truncate text-muted-foreground"
-                    title={row.server}
-                  >
-                    {row.server}
-                  </TableCell>
-                  <TableCell>
-                    {row.isCurrent ? (
-                      <Badge className="bg-green-600 hover:bg-green-700 text-white">
-                        Active
-                      </Badge>
-                    ) : null}
-                  </TableCell>
-                  <TableCell className="text-right space-x-2">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setRenameTarget(row)}
-                    >
-                      Rename
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-destructive hover:text-destructive"
-                      onClick={() => setDeleteTarget(row)}
-                    >
-                      Delete
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
+      {/* column headers */}
+      <div className="grid grid-cols-[40px_1fr_1fr_120px_80px_100px] gap-3 px-4 text-[10px] font-semibold tracking-widest uppercase text-muted-foreground/70">
+        <div className="flex items-center gap-1"><Hash className="h-3 w-3" /></div>
+        <div className="flex items-center gap-1"><Layers className="h-3 w-3" /> Context</div>
+        <div className="flex items-center gap-1"><Layers className="h-3 w-3" /> Cluster</div>
+        <div className="flex items-center gap-1"><MapPin className="h-3 w-3" /> Region</div>
+        <div className="flex items-center gap-1"><Activity className="h-3 w-3" /> Status</div>
+        <div className="flex items-center gap-1 justify-end"><Wrench className="h-3 w-3" /></div>
+      </div>
+
+      {/* rows */}
+      <div className="space-y-2">
+        {rows.length === 0 ? (
+          <div className="rounded-lg border border-dashed border-border/50 bg-card/30 p-12 text-center">
+            <p className="text-sm text-muted-foreground">No contexts found in kubeconfig.</p>
+          </div>
+        ) : (
+          rows.map((row, i) => (
+            <div
+              key={row.contextName}
+              className={`
+                row-enter group relative grid grid-cols-[40px_1fr_1fr_120px_80px_100px] gap-3 items-center
+                rounded-lg border px-4 py-3 transition-all duration-200
+                ${row.isCurrent
+                  ? "border-primary/25 bg-primary/[0.03] shadow-sm shadow-primary/10"
+                  : "border-border/50 bg-card/80 hover:bg-card hover:border-border hover:shadow-sm"
+                }
+              `}
+              style={{ animationDelay: `${i * 50}ms` }}
+            >
+              {/* row number */}
+              <span className="text-xs tabular-nums text-muted-foreground/50 font-medium">
+                {String(i + 1).padStart(2, "0")}
+              </span>
+
+              {/* context name */}
+              <div className="min-w-0">
+                <p
+                  className="text-sm font-medium truncate text-foreground/90"
+                  title={row.contextName}
+                >
+                  {row.contextName}
+                </p>
+              </div>
+
+              {/* cluster short name */}
+              <div className="min-w-0">
+                <p
+                  className="text-sm truncate text-muted-foreground"
+                  title={row.clusterName}
+                >
+                  {row.clusterShortName}
+                </p>
+              </div>
+
+              {/* region */}
+              <div>
+                {row.region ? (
+                  <span className="inline-flex items-center rounded bg-secondary/80 px-2 py-0.5 text-[11px] font-medium text-muted-foreground ring-1 ring-inset ring-border/50">
+                    {row.region}
+                  </span>
+                ) : (
+                  <span className="text-xs text-muted-foreground/30">&mdash;</span>
+                )}
+              </div>
+
+              {/* status */}
+              <div>
+                {row.isCurrent ? (
+                  <span className="glow-pulse inline-flex items-center gap-1.5 rounded-full bg-primary/15 px-2.5 py-0.5 text-[11px] font-semibold text-primary ring-1 ring-inset ring-primary/25">
+                    <Circle className="h-2 w-2 fill-primary" />
+                    Live
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground/40">
+                    <Circle className="h-2 w-2" />
+                    Idle
+                  </span>
+                )}
+              </div>
+
+              {/* actions */}
+              <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-150">
+                <button
+                  className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
+                  onClick={() => setRenameTarget(row)}
+                  title="Rename"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
+                  onClick={() => setDeleteTarget(row)}
+                  title="Delete"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+          ))
+        )}
       </div>
 
       {renameTarget && (

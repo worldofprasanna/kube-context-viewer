@@ -1,14 +1,9 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { JetBrains_Mono } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
+const jetbrainsMono = JetBrains_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
 });
@@ -26,11 +21,21 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${jetbrainsMono.variable} h-full antialiased`}
+      style={{ fontFamily: "var(--font-geist-mono), monospace" }}
     >
-      <body className="min-h-full flex flex-col">
+      <body className="min-h-full flex flex-col noise-overlay">
         {children}
-        <Toaster />
+        <Toaster
+          theme="light"
+          toastOptions={{
+            style: {
+              background: "white",
+              border: "1px solid oklch(0.90 0.005 260)",
+              color: "oklch(0.15 0.01 260)",
+            },
+          }}
+        />
       </body>
     </html>
   );
