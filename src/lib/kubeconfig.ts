@@ -173,6 +173,7 @@ export function buildTableRows(config: KubeConfig): ContextTableRow[] {
       clusterName: ctx.context.cluster,
       clusterShortName: extractShortName(ctx.context.cluster),
       userName: ctx.context.user,
+      userShortName: extractShortName(ctx.context.user),
       server,
       region: extractRegion(ctx.context.cluster, server),
       isCurrent: ctx.name === currentContext,

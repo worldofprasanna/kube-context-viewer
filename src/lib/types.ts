@@ -38,6 +38,7 @@ export interface ContextTableRow {
   clusterName: string;
   clusterShortName: string;
   userName: string;
+  userShortName: string;
   server: string;
   region: string;
   isCurrent: boolean;

@@ -335,7 +335,9 @@ export function KubeConfigTable({ initialRows }: KubeConfigTableProps) {
         <DeleteDialog
           contextName={deleteTarget.contextName}
           clusterName={deleteTarget.clusterName}
+          clusterShortName={deleteTarget.clusterShortName}
           userName={deleteTarget.userName}
+          userShortName={deleteTarget.userShortName}
           open={!!deleteTarget}
           onOpenChange={(open) => !open && setDeleteTarget(null)}
           onDeleted={refresh}
