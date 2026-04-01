@@ -2,6 +2,12 @@
 
 A local web app to view, rename, and delete Kubernetes contexts from your `~/.kube/config` file. Built for managing clusters with long ARN-style names without hand-editing YAML.
 
+![Kubeconfig Viewer Screenshot](screenshot.png)
+
+- **Edit** context names — rename long ARN-style names to something readable
+- **Delete** contexts — removes the context and cleans up orphaned cluster/user entries
+- **Validate** the config file — checks for syntax errors, broken references, and duplicates
+
 ## Features
 
 - View all contexts with cluster name, region, and active status
